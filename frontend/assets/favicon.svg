@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Control por Voz IA IoT">
+  <rect width="64" height="64" rx="14" fill="#0b1220" stroke="#243247" stroke-width="2.5"/>
+  <!-- Ondas de voz / IA -->
+  <path d="M16 24 C12 28, 12 36, 16 40" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M11 19 C5 26, 5 38, 11 45" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M48 24 C52 28, 52 36, 48 40" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M53 19 C59 26, 59 38, 53 45" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Cápsula del micrófono -->
+  <rect x="26" y="14" width="12" height="22" rx="6" fill="#22d3ee"/>
+  <!-- Soporte del micrófono -->
+  <path d="M21 30 C21 37, 26 42, 32 42 C38 42, 43 37, 43 30" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/>
+  <line x1="32" y1="42" x2="32" y2="50" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/>
+  <line x1="24" y1="50" x2="40" y2="50" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+</svg>

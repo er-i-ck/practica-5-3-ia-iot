@@ -1,0 +1,34 @@
+# Variables de entorno y secretos (NUNCA subir al repositorio)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Entornos virtuales Python
+.venv/
+backend/.venv/
+venv/
+env/
+
+# Cachés Python y pruebas
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Archivos de audio temporales
+*.wav
+*.webm
+*.ogg
+*.m4a
+*.mp3
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

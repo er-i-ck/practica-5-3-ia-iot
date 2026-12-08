@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Práctica 5.3 · Inteligencia Artificial para IoT (Control por Voz)</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous"
+  >
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">Saltar al contenido principal</a>
+
+  <header class="lab-header py-3">
+    <div class="container-xxl">
+      <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+        <div>
+          <h1 class="h5 mb-1 fw-bold text-info">Práctica 5.3 · Control por Voz con IA para IoT</h1>
+          <p class="mb-0 small text-secondary">
+            Propuesta IA validada con confirmación humana explícita · Origen
+            <code>Voz-IA-Lab-5.3</code>
+          </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2" aria-label="Indicadores de estado del sistema">
+          <div id="chipSystem" class="status-chip chip-info">
+            <span class="status-chip-label">Estado del sistema:</span>
+            <span id="chipSystemValue" class="status-chip-value">DESARMADO</span>
+          </div>
+          <div id="chipAi" class="status-chip chip-warn">
+            <span class="status-chip-label">IA:</span>
+            <span id="chipAiValue" class="status-chip-value">Verificando</span>
+          </div>
+          <div id="chipWss" class="status-chip chip-warn">
+            <span class="status-chip-label">WSS:</span>
+            <span id="chipWssValue" class="status-chip-value">DESCONECTADO</span>
+          </div>
+          <div id="chipApi" class="status-chip chip-warn">
+            <span class="status-chip-label">API AWS:</span>
+            <span id="chipApiValue" class="status-chip-value">Verificando</span>
+          </div>
+          <div id="chipRds" class="status-chip chip-warn">
+            <span class="status-chip-label">Amazon RDS:</span>
+            <span id="chipRdsValue" class="status-chip-value">Sin verificar</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="container-xxl py-3 py-md-4">
+    <div class="privacy-banner mb-3" role="note">
+      <strong>Aviso de privacidad y seguridad:</strong>
+      El audio capturado se envía en memoria al proveedor de IA seleccionado (<strong>Gemini</strong> o <strong>Groq</strong>)
+      únicamente para su interpretación y <strong>no se almacena</strong> en el servidor auxiliar. La IA solo propone un
+      JSON validado; ningún comando se envía a <code>POST /movimientos/</code> sin tu confirmación explícita.
+    </div>
+
+    <div class="mb-3">
+      <button id="btnStopGiant" type="button" class="btn btn-stop-giant">
+        DETENER (PARAR · 5) — Atajos: Space / Esc
+      </button>
+    </div>
+
+    <div class="row g-3">
+      <!-- Columna izquierda: Sesión, Vehículo y Captura de Voz -->
+      <div class="col-12 col-lg-6 d-flex flex-column gap-3">
+        <section class="lab-card p-3" aria-labelledby="headingAuth">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <h2 id="headingAuth" class="h6 mb-0 fw-bold">1. Sesión y Vehículo Autorizado</h2>
+            <div class="d-flex align-items-center gap-2">
+              <span id="sessionBadge" class="badge text-bg-secondary">Sin sesión</span>
+              <button id="btnRefreshHealth" type="button" class="btn btn-outline-info btn-sm">
+                Verificar salud
+              </button>
+            </div>
+          </div>
+
+          <form id="loginForm" class="row g-2 mb-3">
+            <div class="col-12 col-sm-5">
+              <label for="inputEmail" class="form-label small mb-1">Correo</label>
+              <input
+                id="inputEmail"
+                type="email"
+                class="form-control form-control-sm"
+                autocomplete="username"
+                placeholder="operador@dominio.com"
+                required
+              >
+            </div>
+            <div class="col-12 col-sm-4">
+              <label for="inputPassword" class="form-label small mb-1">Contraseña</label>
+              <input
+                id="inputPassword"
+                type="password"
+                class="form-control form-control-sm"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                required
+              >
+            </div>
+            <div class="col-12 col-sm-3 d-flex align-items-end gap-2">
+              <button id="btnLogin" type="submit" class="btn btn-info btn-sm w-100 fw-semibold">
+                Entrar
+              </button>
+              <button id="btnLogout" type="button" class="btn btn-outline-secondary btn-sm" hidden>
+                Salir
+              </button>
+            </div>
+          </form>
+
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-sm-6">
+              <label for="vehicleSelect" class="form-label small mb-1">Vehículo activo</label>
+              <select id="vehicleSelect" class="form-select form-select-sm" disabled>
+                <option value="1">1 · EXC-RC-01 (Inicia sesión)</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-6">
+              <div class="small text-secondary mb-1">Último estado RDS (<code>GET /estado</code>)</div>
+              <div id="vehicleStateSummary" class="lab-subpanel px-2 py-1 small">Sin consultar</div>
+            </div>
+          </div>
+
+          <div class="mt-2">
+            <div class="small text-secondary mb-1">Catálogo activo permitido (<code>allowedCodes</code>):</div>
+            <div id="catalogPills" class="d-flex flex-wrap gap-1">
+              <span class="catalog-pill">Inicia sesión para cargar catálogo real</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="lab-card p-3" aria-labelledby="headingVoice">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <h2 id="headingVoice" class="h6 mb-0 fw-bold">2. Captura de Voz y Modo de Operación</h2>
+            <span id="voiceUrlLabel" class="small text-secondary font-monospace">IA: ...</span>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-sm-6">
+              <label for="selectProvider" class="form-label small mb-1">Proveedor IA gratuito</label>
+              <select id="selectProvider" class="form-select form-select-sm">
+                <option value="gemini">Gemini (Multimodal audio directo)</option>
+                <option value="groq">Groq (Whisper STT + Llama JSON)</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-6">
+              <span class="form-label small d-block mb-1">Modo de ejecución</span>
+              <div class="btn-group btn-group-sm w-100" role="group" aria-label="Modo local o remoto">
+                <input type="radio" class="btn-check" name="executionMode" id="modeLocalRadio" value="local" checked>
+                <label class="btn btn-outline-info" for="modeLocalRadio">Local (Simulado)</label>
+                <input type="radio" class="btn-check" name="executionMode" id="modeRemoteRadio" value="remote">
+                <label class="btn btn-outline-warning" for="modeRemoteRadio">Remoto (API AWS)</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="switchEnableVoice">
+            <label class="form-check-label fw-semibold" for="switchEnableVoice">
+              Habilitar control por voz (arranca DESARMADO y en modo local por seguridad)
+            </label>
+          </div>
+
+          <div class="waveform-shell mb-2">
+            <div class="d-flex justify-content-between align-items-center small mb-1 px-1">
+              <span id="micStatusHint" class="text-secondary">Micrófono en espera (activación por clic)</span>
+              <span id="recordTimerLabel" class="font-monospace text-info fw-semibold">0.0s / 8.0s</span>
+            </div>
+            <canvas
+              id="waveformCanvas"
+              class="waveform-canvas"
+              width="600"
+              height="92"
+              aria-label="Visualizador de onda de audio en vivo"
+            ></canvas>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <button id="btnRecord" type="button" class="btn btn-primary btn-sm flex-grow-1" disabled>
+              Grabar
+            </button>
+            <button id="btnFinishRecord" type="button" class="btn btn-success btn-sm flex-grow-1" disabled>
+              Finalizar e interpretar
+            </button>
+            <button id="btnCancelRecord" type="button" class="btn btn-outline-danger btn-sm" disabled>
+              Cancelar
+            </button>
+          </div>
+        </section>
+
+        <section id="fallbackPanel" class="lab-card p-3" aria-labelledby="headingFallback">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <h2 id="headingFallback" class="h6 mb-0 fw-bold text-warning">
+              Entrada de texto de prueba (sin micrófono)
+            </h2>
+            <span class="badge text-bg-warning">Respaldo / Sin mic</span>
+          </div>
+          <p class="small text-secondary mb-2">
+            Si no tienes micrófono o el permiso fue denegado, envía una frase en español al mismo servicio IA
+            (<code>modo_entrada="texto_prueba"</code>) para validar la propuesta JSON y su confirmación.
+          </p>
+          <form id="textTestForm" class="d-flex flex-column flex-sm-row gap-2">
+            <label for="inputTextTest" class="visually-hidden">Frase de prueba para interpretar</label>
+            <input
+              id="inputTextTest"
+              type="text"
+              class="form-control form-control-sm"
+              maxlength="300"
+              placeholder='Ej. "avanza un poco", "sube el brazo", "no avances"'
+            >
+            <button id="btnInterpretText" type="submit" class="btn btn-outline-warning btn-sm text-nowrap" disabled>
+              Interpretar texto
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Columna derecha: Propuesta IA, Telemetría y Consola -->
+      <div class="col-12 col-lg-6 d-flex flex-column gap-3">
+        <section id="proposalCard" class="lab-card p-3" aria-labelledby="headingProposal">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <h2 id="headingProposal" class="h6 mb-0 fw-bold">3. Propuesta de la IA y Confirmación Explícita</h2>
+            <span id="proposalStatusBadge" class="badge text-bg-secondary">Sin propuesta</span>
+          </div>
+
+          <div class="row g-2 mb-2 small">
+            <div class="col-12">
+              <div class="lab-subpanel p-2">
+                <div class="text-secondary">Transcripción:</div>
+                <div id="proposalTranscript" class="fw-semibold">—</div>
+              </div>
+            </div>
+            <div class="col-6 col-sm-3">
+              <div class="lab-subpanel p-2">
+                <div class="text-secondary">Código real:</div>
+                <div id="proposalCodeBadge" class="fw-bold text-info">—</div>
+              </div>
+            </div>
+            <div class="col-6 col-sm-4">
+              <div class="lab-subpanel p-2">
+                <div class="text-secondary">Comando:</div>
+                <div id="proposalName" class="fw-bold">—</div>
+              </div>
+            </div>
+            <div class="col-6 col-sm-3">
+              <div class="lab-subpanel p-2">
+                <div class="text-secondary">Pulso simulado:</div>
+                <div id="proposalDuration" class="fw-bold">—</div>
+              </div>
+            </div>
+            <div class="col-6 col-sm-2">
+              <div class="lab-subpanel p-2">
+                <div class="text-secondary">Vigencia:</div>
+                <div id="proposalExpiry" class="fw-bold font-monospace">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="proposalReason" class="small text-warning mb-2" hidden></div>
+
+          <div class="mb-3">
+            <div class="small text-secondary mb-1">JSON validado (propuesta únicamente):</div>
+            <pre id="proposalJsonPre" class="proposal-json-pre">{}</pre>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <button id="btnConfirmProposal" type="button" class="btn btn-success btn-sm flex-grow-1 fw-bold" disabled>
+              Confirmar ejecución
+            </button>
+            <button id="btnDiscardProposal" type="button" class="btn btn-outline-secondary btn-sm" disabled>
+              Descartar
+            </button>
+          </div>
+        </section>
+
+        <section class="lab-card p-3" aria-labelledby="headingTelemetry">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <h2 id="headingTelemetry" class="h6 mb-0 fw-bold">4. Telemetría Separada (Trazabilidad)</h2>
+            <span class="small text-secondary">WSS es eco del backend, NO confirmación física ESP8266</span>
+          </div>
+
+          <div class="row g-2">
+            <div class="col-12 col-sm-6">
+              <div class="telemetry-box">
+                <div class="telemetry-kicker">1. Transcripción</div>
+                <div id="telTranscript" class="telemetry-value">—</div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6">
+              <div class="telemetry-box">
+                <div class="telemetry-kicker">2. Propuesta IA + Latencia</div>
+                <div id="telProposal" class="telemetry-value">—</div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-4">
+              <div class="telemetry-box">
+                <div class="telemetry-kicker">3. Confirmación</div>
+                <div id="telConfirmation" class="telemetry-value">—</div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-4">
+              <div class="telemetry-box">
+                <div class="telemetry-kicker">4. Aceptación HTTP</div>
+                <div id="telHttpAck" class="telemetry-value">—</div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-4">
+              <div class="telemetry-box">
+                <div class="telemetry-kicker">5. Último evento WSS</div>
+                <div id="telWssEvent" class="telemetry-value">—</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lab-card p-3" aria-labelledby="headingConsole">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <h2 id="headingConsole" class="h6 mb-0 fw-bold">5. Consola Diagnóstica (máx. 150 líneas)</h2>
+            <button id="btnClearConsole" type="button" class="btn btn-outline-secondary btn-sm">
+              Limpiar
+            </button>
+          </div>
+          <div id="consoleLog" class="console-log" role="log" aria-live="polite"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-top border-secondary-subtle py-3 mt-4">
+    <div class="container-xxl text-center small text-secondary">
+      Práctica 5.3 · Inteligencia Artificial para IoT · Erick Alejandro Rojas Trejo · Instituto Tecnológico de Pachuca
+    </div>
+  </footer>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    crossorigin="anonymous"
+  ></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
